@@ -1,20 +1,36 @@
 #TODO: Import Agent, MCPClient and streamablehttp_client from the strands library
+import logging
+from dotenv import load_dotenv
+from mcp.server import FastMCP
+from strands import Agent
+from strands.tools.mcp import MCPClient
+from mcp.client.streamable_http import streamablehttp_client
+from strands.tools.mcp.mcp_client import MCPClient
+# Configure logging to show dice roll results
+load_dotenv()
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
 def main():
     # Connect to the dice roll MCP server
     print("\nConnecting to D&D Dice Roll MCP Server...")
+    streamable_http_mcp_client = MCPClient(
+    lambda: streamablehttp_client("http://localhost:8081/mcp")
+)
     # TODO: Create a streamable http MCPClient connecting to "http://localhost:8080/mcp"
     
     try:
         # TODO: Use the MCP client in a context manager (with statement)
+        with streamable_http_mcp_client:
             # TODO: Get available tools from MCP server using list_tools_sync()
+            mcp_tools = streamable_http_mcp_client.list_tools_sync()
             print(f"Available tools: {[tool.tool_name for tool in mcp_tools]}")
 
             # Create the gamemaster agent with access to dice rolling
             gamemaster = Agent(
                 system_prompt="""You are Lady Luck, the mystical keeper of dice and fortune in D&D adventures.
                 You speak with theatrical flair and always announce dice rolls with appropriate drama.
-                You know all about D&D mechanics, always use the appropriate tools when applicable - never make up results!"""
+                You know all about D&D mechanics, always use the appropriate tools when applicable - never make up results!""",
+                tools=mcp_tools
                 # TODO: Add the MCP tool to the gamemaster agent
             )
             

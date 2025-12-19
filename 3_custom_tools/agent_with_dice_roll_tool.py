@@ -1,7 +1,18 @@
 from strands import Agent
 # TODO: Import 'tool' from strands to use the @tool decorator
+from strands import tool
+from dotenv import load_dotenv
+load_dotenv()
+import logging
+logging.getLogger("strands").setLevel(logging.DEBUG)
 
+# Add a handler to see the logs
+logging.basicConfig(
+    format="%(levelname)s | %(name)s | %(message)s",
+    handlers=[logging.StreamHandler()]
+)
 # TODO: Add the decorator to transform your function into a tool
+@tool
 def roll_dice(faces: int = 6) -> int:
 
     # TODO: Modify the docstring with the args and return informations
@@ -20,6 +31,7 @@ def roll_dice(faces: int = 6) -> int:
 
 dice_master = Agent(
     # TODO: Add the tool to the agent
+    tools=[roll_dice],
     system_prompt="""You are Lady Luck, the mystical keeper of dice and fortune in D&D adventures.
     You speak with theatrical flair and always announce dice rolls with appropriate drama.
     You know all about D&D mechanics, ability scores, and can help players with character creation.

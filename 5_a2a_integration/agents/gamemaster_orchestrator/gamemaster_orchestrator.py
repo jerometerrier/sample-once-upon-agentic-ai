@@ -11,6 +11,11 @@ from pydantic import BaseModel
 from tinydb import TinyDB, Query
 from strands_tools.a2a_client import A2AClientToolProvider
 
+from dotenv import load_dotenv
+load_dotenv()
+import logging
+logging.getLogger("strands").setLevel(logging.DEBUG)
+
 app = FastAPI(title="D&D Game Master API")
 origins = ["*"]
 app.add_middleware(
@@ -46,7 +51,7 @@ def get_user(user_name):
 
 # TODO: Create MCP Client for dice rolling service
 # Initialize MCPClient with a lambda that returns streamablehttp_client("http://localhost:8080/mcp")
-mcp_client = None
+mcp_client = MCPClient(lambda: streamablehttp_client("http://localhost:8081/mcp"))
 
 # System prompt for the agent
 SYSTEM_PROMPT = """You are a D&D Game Master orchestrator with access to specialized agents and tools.
@@ -87,15 +92,19 @@ Remember, the response should ONLY be a PURE json with no markdown or text aroun
 
 try:
     # TODO: Create the A2A client with the A2AClientToolProvider and pass the list of the known agent urls
-    A2A_AGENT_URLS = []
+    provider = A2AClientToolProvider(known_agent_urls=["http://127.0.0.1:8000", "http://127.0.0.1:8001"])
+    A2A_AGENT_URLS = [provider.tools]
 
     with mcp_client:
         #TODO: Get MCP tools
+        mcp_tools = mcp_client.list_tools_sync()
+
 
         #TODO: Create the gamemaster agent with both A2A and MCP tools
         agent = Agent(
             # model=optional,
             # tools= List of the A2A and MCP tools,
+            tools = [mcp_tools,A2A_AGENT_URLS ],
             system_prompt=SYSTEM_PROMPT
         )
 except Exception as e:
